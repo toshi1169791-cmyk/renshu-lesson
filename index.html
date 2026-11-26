@@ -145,13 +145,19 @@ input[type=range]{width:100%;height:40px;accent-color:var(--accent)}
 #timer .th{display:flex;align-items:center;gap:6px}
 #timer .th .lbl{flex:1;color:var(--muted);font-size:14px;font-weight:700}
 #timer .th button{min-height:36px;min-width:40px;padding:0 8px;font-size:15px}
-#tmCount{background:transparent;color:var(--text);font-weight:800}
 #tmLeft{font-variant-numeric:tabular-nums;font-size:64px;font-weight:800;text-align:center;line-height:1.1;margin:2px 0 4px}
 #timer .tset{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center;margin-bottom:6px}
 #timer .tset span{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted)}
-#timer .tbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#timer .tbtns{display:grid;grid-template-columns:3fr 2fr;gap:6px}
 #timer .tbtns button{min-height:56px;padding:0 4px;font-size:18px}
-#tmReset{grid-column:1/-1;min-height:40px!important;font-size:15px!important}
+/* 小さい表示：残り時間・スタート/一時停止・リセットだけを横一列に */
+#timer.mini{display:flex;align-items:center;gap:6px;width:auto;padding:6px}
+#timer.mini .th{order:3;flex-direction:column;gap:4px}
+#timer.mini .th .lbl,#timer.mini .tset,#timer.mini .tx{display:none}
+#timer.mini #tmLeft{order:1;font-size:36px;margin:0 6px;min-width:100px}
+#timer.mini .tbtns{order:2;display:flex}
+#timer.mini .tbtns button{min-height:52px;min-width:52px;font-size:20px}
+#timer.mini .th button{min-height:24px;min-width:44px;font-size:13px}
 #timer.over{border-color:var(--danger);animation:tmFlash 1s steps(1) 6}
 #timer.over #tmLeft{color:var(--danger);animation:tmFlashT 1s steps(1) 6}
 @keyframes tmFlashT{50%{color:#fff}}
@@ -164,6 +170,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--accent)}
 body.tm-open main{padding-bottom:340px}
 /* PC・タブレット：右列（A-B・速度・データ）も最後までスクロールすればタイマーに隠れない */
 @media (min-width:760px) and (min-height:561px){ body.tm-open .col.side{padding-bottom:330px} }
+body.tm-open.tm-mini main{padding-bottom:100px}
+@media (min-width:760px) and (min-height:561px){ body.tm-open.tm-mini .col.side{padding-bottom:90px} }
 .hidden{display:none!important}
 </style>
 </head>
@@ -263,11 +271,11 @@ body.tm-open main{padding-bottom:340px}
 </main>
 <div class="toast" id="toast"></div>
 
-<!-- レッスン用タイマー：一人あたりの時間をカウントダウン -->
+<!-- レッスン用タイマー：一人あたりの時間をカウントダウン（「小さく」で残り時間とボタンだけの表示に） -->
 <div id="timer" class="hidden" aria-label="レッスン用タイマー">
   <div class="th">
     <span class="lbl">⏱ タイマー</span>
-    <button class="small" id="tmCount" title="タップで1人目に戻す">1人目</button>
+    <button class="small" id="tmMini" title="小さく表示">小さく</button>
     <button class="small" id="tmHide" aria-label="タイマーを隠す">✕</button>
   </div>
   <div id="tmLeft">3:00</div>
@@ -278,8 +286,7 @@ body.tm-open main{padding-bottom:340px}
   </div>
   <div class="tbtns">
     <button class="primary" id="tmStart">▶ スタート</button>
-    <button id="tmNext">次の人 ▶</button>
-    <button id="tmReset">↺ リセット</button>
+    <button id="tmReset" aria-label="リセット">↺<span class="tx"> リセット</span></button>
   </div>
 </div>
 <button id="timerFab" class="hidden" aria-label="タイマーを表示">⏱ タイマー</button>
@@ -863,23 +870,24 @@ $('#importIn').onchange = async e => {
 };
 
 /* ---------- レッスン用タイマー（一人あたりの時間をカウントダウン・音は鳴らない） ----------
-   設定時間・表示/非表示・何人目かは端末に保存。時間の計算は時計基準なので、画面を切り替えてもずれない。 */
+   設定時間・表示/非表示・小さい表示かどうかは端末に保存。時間の計算は時計基準なので、画面を切り替えてもずれない。 */
 function tmFmt(s){
   s = Math.max(0, Math.ceil(s));
   const m = Math.floor(s / 60), r = s % 60;
   return m + ':' + (r < 10 ? '0' : '') + r;
 }
 function tmLeft(){ return tm.total - tm.used - (tm.running ? (Date.now() - tm.since) / 1000 : 0); }
-function tmSave(){ prefs.tmSec = tm.total; prefs.tmShow = tm.show; prefs.tmCount = tm.count; store.set('renshu:prefs', prefs); }
+function tmSave(){ prefs.tmSec = tm.total; prefs.tmShow = tm.show; prefs.tmMini = tm.mini; delete prefs.tmCount; store.set('renshu:prefs', prefs); }
 function tmRender(){
   const left = tmLeft(), over = left <= 0;
   // 0 になったら止めずに超過時間を「+0:12」のように赤で表示
   const txt = over ? '+' + tmFmt(-left) : tmFmt(left);
   $('#tmLeft').textContent = txt;
   $('#tmSet').textContent = tmFmt(tm.total);
-  $('#tmCount').textContent = tm.count + '人目';
   const st = $('#tmStart');
-  st.textContent = tm.running ? '❚❚ 一時停止' : (tm.used > 0 ? '▶ 再開' : '▶ スタート');
+  // 小さい表示ではボタンの文字を省いて記号だけにする
+  st.innerHTML = tm.running ? '❚❚<span class="tx"> 一時停止</span>' : (tm.used > 0 ? '▶<span class="tx"> 再開</span>' : '▶<span class="tx"> スタート</span>');
+  st.setAttribute('aria-label', tm.running ? '一時停止' : 'スタート');
   st.classList.toggle('primary', !tm.running);
   const box = $('#timer');
   const started = tm.running || tm.used > 0;
@@ -910,21 +918,29 @@ function tmShowSet(show){
   $('#timerFab').classList.toggle('hidden', show);
   document.body.classList.toggle('tm-open', show);
 }
+// 小さい表示（時間を決めた後は、残り時間とスタート/リセットだけにできる）
+function tmMiniSet(mini){
+  tm.mini = mini; tmSave();
+  $('#timer').classList.toggle('mini', mini);
+  document.body.classList.toggle('tm-mini', mini);
+  const b = $('#tmMini');
+  b.textContent = mini ? '大きく' : '小さく';
+  b.title = mini ? '大きく表示（時間の設定）' : '小さく表示';
+}
 const tm = {
   total: Math.min(3600, Math.max(30, +prefs.tmSec || 180)),
-  show: prefs.tmShow !== false, count: Math.max(1, +prefs.tmCount || 1),
+  show: prefs.tmShow !== false, mini: !!prefs.tmMini,
   used: 0, running: false, since: 0, iv: 0
 };
 $('#tmStart').onclick = () => tm.running ? tmPause() : tmStart();
 $('#tmReset').onclick = tmReset;
-$('#tmNext').onclick = () => { tm.count++; tmSave(); tmReset(); tmStart(); toast(`${tm.count}人目 スタート（${tmFmt(tm.total)}）`); };
-$('#tmCount').onclick = () => { if(tm.count > 1 && confirm('1人目に戻しますか？')){ tm.count = 1; tmSave(); tmRender(); } };
+$('#tmMini').onclick = () => tmMiniSet(!tm.mini);
 function tmAdjust(d){ tm.total = Math.min(3600, Math.max(30, tm.total + d)); tmSave(); tmRender(); }
 $('#tmMinus').onclick = () => tmAdjust(-30);
 $('#tmPlus').onclick = () => tmAdjust(30);
 $('#tmHide').onclick = () => tmShowSet(false);
 $('#timerFab').onclick = () => tmShowSet(true);
-tmShowSet(tm.show); tmRender();
+tmShowSet(tm.show); tmMiniSet(tm.mini); tmRender();
 
 /* ---------- render ---------- */
 function refresh(){
