@@ -1,0 +1,4 @@
+.claude/
+*.wav
+*.m4a
+_backup_*.json
