@@ -18,7 +18,7 @@
 :root{
   --bg:#111419; --panel:#181c22; --text:#ebe6dc; --muted:#968f83; --line:rgba(176,146,92,.20);
   --btn:#1f242b; --btn-press:#2a3039; --accent:#a8895a; --accent-text:#15120d;
-  --a:#79b996; --b:#c98d62; --marker:#a8895a; --wave:#3a414b; --played:#a8895a; --mstart:#c47a92; --mlabel:#a9c6e2;
+  --a:#79b996; --b:#c98d62; --marker:#a8895a; --wave:#3a414b; --played:#7d6a4b; --mstart:#c47a92; --mline:#c9d0d8; --mline-start:#ff7fa6; --mlabel:#a9c6e2;
   --loop:rgba(140,160,190,.10); --ab-wave:#55647a; --ab-played:#9fb2cc;
   --head:#ebe6dc; --on:#a8895a; --danger:#d9706a; --ink:#15120d;
   --brass:linear-gradient(180deg,#b6976a,#9a7d50);
@@ -536,7 +536,7 @@ const cv = $('#wave');
 let colors = {};
 function readColors(){
   const cs = getComputedStyle(document.documentElement);
-  ['wave','played','loop','ab-wave','ab-played','a','b','marker','mstart','head','muted','ink'].forEach(n => colors[n] = cs.getPropertyValue('--' + n).trim());
+  ['wave','played','loop','ab-wave','ab-played','a','b','marker','mstart','head','muted','ink','mline','mline-start'].forEach(n => colors[n] = cs.getPropertyValue('--' + n).trim());
 }
 readColors();
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawWave(); }); }catch(e){}
@@ -592,7 +592,9 @@ function drawWave(){
   song.markers.forEach((m, i) => {
     const x = X(m.t); if(x < -20 || x > W + 1) return;
     const st = isStart(m);                       // そこから再生したマーカーは別の色・太い線
-    g.fillStyle = st ? colors.mstart : colors.marker; g.fillRect(x - (st ? 1.5 : 1), 0, st ? 3 : 2, H);
+    const lw = st ? 4 : 3;                       // 波形に埋もれないよう、明るい線の両側を暗く縁取る
+    g.fillStyle = colors.ink; g.fillRect(x - lw / 2 - 1.5, 0, lw + 3, H);
+    g.fillStyle = st ? colors['mline-start'] : colors.mline; g.fillRect(x - lw / 2, 0, lw, H);
     const label = String(i + 1), tw = g.measureText(label).width + 8;
     g.fillRect(x, 0, tw, 16); g.fillStyle = colors.ink; g.fillText(label, x + 4, 2);
   });
