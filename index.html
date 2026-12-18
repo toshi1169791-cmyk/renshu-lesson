@@ -11,33 +11,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="レッスン用プレイヤー">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1f2633">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#111419">
 <style>
+/* ---------- 配色：チャコール × 真鍮（落ち着いた紳士的な雰囲気。端末の明るい/暗い設定に関係なく同じ） ---------- */
 :root{
-  --bg:#f3f4f7; --panel:#ffffff; --text:#1b1f27; --muted:#5f6b7c; --line:#d8dde5;
-  --btn:#e9edf3; --btn-press:#d5dce7; --accent:#2563eb; --accent-text:#ffffff;
-  --a:#15803d; --b:#c2410c; --marker:#b45309; --wave:#a3afc0; --played:#2563eb; --mstart:#db2777;
-  --loop:rgba(124,58,237,.13); --ab-wave:#c3a6f3; --ab-played:#7c3aed;
-  --head:#111827; --on:#16a34a; --danger:#b91c1c;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#12161d; --panel:#1b212b; --text:#e8ecf2; --muted:#9aa6b6; --line:#2e3744;
-    --btn:#28303c; --btn-press:#343e4d; --accent:#3b82f6; --accent-text:#ffffff;
-    --a:#4ade80; --b:#fb923c; --marker:#fbbf24; --wave:#4b5768; --played:#60a5fa; --mstart:#f472b6;
-    --loop:rgba(167,139,250,.16); --ab-wave:#6f5a9e; --ab-played:#b79cff;
-    --head:#f8fafc; --on:#22c55e; --danger:#f87171;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1b212b; --text:#e8ecf2; --muted:#9aa6b6; --line:#2e3744;
-  --btn:#28303c; --btn-press:#343e4d; --accent:#3b82f6; --accent-text:#ffffff;
-  --a:#4ade80; --b:#fb923c; --marker:#fbbf24; --wave:#4b5768; --played:#60a5fa; --mstart:#f472b6;
-  --loop:rgba(167,139,250,.16); --ab-wave:#6f5a9e; --ab-played:#b79cff;
-  --head:#f8fafc; --on:#22c55e; --danger:#f87171;
+  --bg:#111419; --panel:#181c22; --text:#ebe6dc; --muted:#968f83; --line:rgba(176,146,92,.20);
+  --btn:#1f242b; --btn-press:#2a3039; --accent:#a8895a; --accent-text:#15120d;
+  --a:#79b996; --b:#c98d62; --marker:#a8895a; --wave:#3a414b; --played:#a8895a; --mstart:#c47a92; --mlabel:#a9c6e2;
+  --loop:rgba(140,160,190,.10); --ab-wave:#55647a; --ab-played:#9fb2cc;
+  --head:#ebe6dc; --on:#a8895a; --danger:#d9706a; --ink:#15120d;
+  --brass:linear-gradient(180deg,#b6976a,#9a7d50);
+  --brass-line:linear-gradient(90deg,transparent,rgba(176,146,92,.45),transparent);
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
   color-scheme: dark;
 }
 *{box-sizing:border-box}
@@ -123,8 +109,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--accent)}
 .mnum{background:var(--marker);color:#fff;border-radius:8px;min-width:32px;height:32px;display:grid;place-items:center;font-weight:800;flex:none}
 .mtxt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .mtime{font-variant-numeric:tabular-nums;font-weight:700}
-/* マーカーの名前（サビ・Aメロなど）は大きく太く。名前が無い時の「タップで移動」は小さく薄く */
-.mlabel{color:var(--text);font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* マーカーの名前（サビ・Aメロなど）は大きく太く、時間と見分けやすいよう青色に。名前が無い時の「タップで移動」は小さく薄く */
+.mlabel{color:var(--mlabel);font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mlabel.none{color:var(--muted);font-size:14px;font-weight:500}
 .mrow .ma{color:var(--a)} .mrow .mb{color:var(--b)}
 .medit{grid-column:1/-1;display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:4px 2px 2px}
@@ -173,6 +159,43 @@ body.tm-open main{padding-bottom:340px}
 @media (min-width:760px) and (min-height:561px){ body.tm-open .col.side{padding-bottom:330px} }
 body.tm-open.tm-mini main{padding-bottom:100px}
 @media (min-width:760px) and (min-height:561px){ body.tm-open.tm-mini .col.side{padding-bottom:90px} }
+/* ---------- 紳士的な見た目（つや消しの濃色・真鍮色は要所だけ・明朝の見出し） ---------- */
+body{background:linear-gradient(180deg,#14181e 0%,#101318 100%) fixed,var(--bg)}
+button{background:var(--btn);border:1px solid rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+button:active{background:var(--btn-press)}
+button.primary,button.on{background:var(--brass);color:var(--accent-text);border-color:rgba(214,190,145,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+button.primary:active,button.on:active{filter:brightness(.9)}
+.top{background:rgba(17,20,25,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:0}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--brass-line)}
+.bar .title{font-family:var(--serif);font-size:18px;letter-spacing:.05em;color:var(--text)}
+.bar select{background:#151920;border-color:var(--line)}
+.wavewrap{background:#13171c;border-color:var(--line)}
+.time{font-size:24px;letter-spacing:.03em}
+.time #tCur{color:#d9c7a4}
+#play{border-radius:14px;font-size:24px}
+.panel{background:linear-gradient(180deg,#1a1e25,#161a20);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.28);position:relative}
+.panel h2{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.14em;color:#c8b48e;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.phead{margin-bottom:10px}
+.phead h2{border-bottom:0;padding-bottom:0}
+.phead h2 span{color:var(--muted);letter-spacing:.02em}
+.rate{color:#d9c7a4}
+.mrow{background:rgba(255,255,255,.015);border-color:rgba(255,255,255,.07)}
+.mrow.near{background:rgba(168,137,90,.07)}
+.mgo{background:transparent!important;border:0!important;box-shadow:none!important}
+.mnum{background:var(--marker);color:var(--ink)}
+.mrow.start .mnum{background:var(--mstart);color:#fff}
+.mrow.fixed .mnum{background:#3c434d;color:var(--text)}
+.mno{color:var(--ink)}
+.mrow .ma.sel,.mrow .mb.sel{color:var(--ink)}
+.btnA{border-left:4px solid var(--a)} .btnB{border-left:4px solid var(--b)}
+#addM{box-shadow:0 0 0 6px var(--panel),0 6px 14px -6px rgba(0,0,0,.6)}
+.medit input{background:#13171c;border-color:var(--line)}
+.toast{background:#232830;color:var(--text);border:1px solid rgba(176,146,92,.4);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#timer{background:#1a1e25;border:1px solid rgba(176,146,92,.35);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+#timer .th .lbl{font-family:var(--serif);color:#c8b48e;letter-spacing:.08em}
+#tmLeft{color:var(--text)}
+#timerFab{border:1px solid rgba(176,146,92,.35)}
+#timerFab.run{background:var(--brass);color:var(--ink)}
 .hidden{display:none!important}
 </style>
 </head>
@@ -513,7 +536,7 @@ const cv = $('#wave');
 let colors = {};
 function readColors(){
   const cs = getComputedStyle(document.documentElement);
-  ['wave','played','loop','ab-wave','ab-played','a','b','marker','mstart','head','muted'].forEach(n => colors[n] = cs.getPropertyValue('--' + n).trim());
+  ['wave','played','loop','ab-wave','ab-played','a','b','marker','mstart','head','muted','ink'].forEach(n => colors[n] = cs.getPropertyValue('--' + n).trim());
 }
 readColors();
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); drawWave(); }); }catch(e){}
@@ -571,14 +594,14 @@ function drawWave(){
     const st = isStart(m);                       // そこから再生したマーカーは別の色・太い線
     g.fillStyle = st ? colors.mstart : colors.marker; g.fillRect(x - (st ? 1.5 : 1), 0, st ? 3 : 2, H);
     const label = String(i + 1), tw = g.measureText(label).width + 8;
-    g.fillRect(x, 0, tw, 16); g.fillStyle = '#fff'; g.fillText(label, x + 4, 2);
+    g.fillRect(x, 0, tw, 16); g.fillStyle = colors.ink; g.fillText(label, x + 4, 2);
   });
   // A / B
   [['a', 'A'], ['b', 'B']].forEach(([k, l]) => {
     if(song[k] == null) return; const x = X(song[k]);
     g.fillStyle = colors[k]; g.fillRect(x - 1.5, 0, 3, H);
     g.fillRect(k === 'a' ? x : x - 16, H - 16, 16, 16);
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(l, k === 'a' ? x + 8 : x - 8, H - 15); g.textAlign = 'left';
+    g.fillStyle = colors.ink; g.textAlign = 'center'; g.fillText(l, k === 'a' ? x + 8 : x - 8, H - 15); g.textAlign = 'left';
   });
   // playhead
   const hx = X(cur); g.fillStyle = colors.head; g.fillRect(hx - 1, 0, 2, H);
