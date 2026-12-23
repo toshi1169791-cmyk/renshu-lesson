@@ -185,6 +185,8 @@ button.primary:active,button.on:active{filter:brightness(.9)}
 .mnum{background:var(--marker);color:var(--ink)}
 .mrow.start .mnum{background:var(--mstart);color:#fff}
 .mrow.fixed .mnum{background:#3c434d;color:var(--text)}
+.mrow.fixed.start{border-style:solid}
+.mrow.fixed.start .mnum{background:var(--mstart);color:#fff}
 .mno{color:var(--ink)}
 .mrow .ma.sel,.mrow .mb.sel{color:var(--ink)}
 .btnA{border-left:4px solid var(--a)} .btnB{border-left:4px solid var(--b)}
@@ -649,15 +651,15 @@ window.addEventListener('resize', setTopH);
 new ResizeObserver(setTopH).observe($('.top'));
 
 /* ---------- transport ---------- */
-function togglePlay(){
+// 再生を始める。A点とB点を決めている間は、どこで止めていても必ずA点から
+function startPlay(){
   if(needSong()) return;
-  if(audio.paused){
-    if(song.loop && song.a != null && song.b != null && (now() < song.a || now() >= song.b)) seek(song.a);
-    audio.play().catch(() => toast('再生できませんでした'));
-  } else audio.pause();
+  if(audio.paused && song.loop && song.a != null && song.b != null) seek(song.a);
+  audio.play().catch(() => toast('再生できませんでした'));
 }
+function togglePlay(){ if(audio.paused) startPlay(); else audio.pause(); }
 $('#play').onclick = togglePlay;
-$('#toStart').onclick = () => seek(0);
+$('#toStart').onclick = goHead;
 $('#back5').onclick = () => seek(now() - 5);
 $('#fwd5').onclick = () => seek(now() + 5);
 // マーカーへ移動し、「そこから再生したマーカー」として覚える（曲ごとに保存）
@@ -666,11 +668,12 @@ function goMarker(m){
   seek(m.t);
   if(!isStart(m)){ song.startT = m.t; save(); renderMarkers(); drawWave(); }
 }
+function goHead(){ if(dur()) goMarker({ t: 0 }); }   // 「先頭」も「ここから再生」の印を付ける
 function prevMarker(){
   if(needSong()) return;
   const t = now() - (audio.paused ? 0.05 : 0.8);   // 再生中は少し手前を無視（連打で更に前へ）
   const p = song.markers.filter(m => m.t < t).pop();
-  if(p) goMarker(p); else seek(0);
+  if(p) goMarker(p); else goHead();
 }
 function nextMarker(){
   if(needSong()) return;
@@ -730,7 +733,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && (!a
 if('mediaSession' in navigator){
   const ms = navigator.mediaSession;
   const h = (a, f) => { try{ ms.setActionHandler(a, f); }catch(e){} };
-  h('play', () => audio.play()); h('pause', () => audio.pause());
+  h('play', startPlay); h('pause', () => audio.pause());
   h('seekbackward', () => seek(now() - 5)); h('seekforward', () => seek(now() + 5));
   h('previoustrack', prevMarker); h('nexttrack', nextMarker);
 }
@@ -850,15 +853,15 @@ function renderMarkers(){
 // 「先頭」「最後」の固定マーカー（曲データには保存しない・番号なし・削除できない）
 function fixedRow(name, t){
   const first = t === 0;
-  const li = document.createElement('li'); li.className = 'mrow fixed';
-  li.innerHTML = `<button class="mgo" data-act="go" aria-label="${name}へ移動"><span class="mnum">${first ? '▶' : '■'}</span><span class="mtxt"><span class="mtime">${fmt(t)}</span><span class="mlabel">${name}</span></span></button>
+  const li = document.createElement('li'); li.className = 'mrow fixed' + (first && isStart({ t: 0 }) ? ' start' : '');
+  li.innerHTML = `<button class="mgo" data-act="go" aria-label="${name}へ移動"><span class="mnum">${first ? '▶' : '■'}</span><span class="mtxt"><span class="mtime">${fmt(t)} <span class="mstart">▶ ここから再生</span></span><span class="mlabel">${name}</span></span></button>
     <button class="ma${first && isAt(song.a, 0) ? ' sel' : ''}" data-act="a" aria-label="A点にする"${first ? '' : ' disabled'}>A</button>
     <button class="mb${!first && isAt(song.b, dur()) ? ' sel' : ''}" data-act="b" aria-label="B点にする"${first ? ' disabled' : ''}>B</button>
     <span></span>`;
   li.onclick = e => {
     const btn = e.target.closest('[data-act]'); if(!btn || btn.disabled) return;
     const act = btn.dataset.act;
-    if(act === 'go') seek(t);
+    if(act === 'go'){ if(first) goHead(); else seek(t); }
     else if(act === 'a') setPoint('a', 0);
     else if(act === 'b') setPoint('b', dur());
   };
