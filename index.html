@@ -352,6 +352,7 @@ function setPitchLock(){ try{ audio.preservesPitch = true; audio.webkitPreserves
 setPitchLock();
 
 let files = [], curIdx = -1, key = null;
+let rateKept = new Set();   // 開いてから一度出した曲（この間だけ速度を覚えておく）
 let song = blankSong();
 let peaks = null, waveMsg = '「曲を開く」から音源を選んでください';
 const prefs = Object.assign({ height: 's' }, store.get('renshu:prefs') || {});
@@ -382,7 +383,7 @@ $('#openBtn').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = e => {
   const list = [...e.target.files];
   if(!list.length) return;
-  files = list; renderSongSel(); loadFile(0);
+  files = list; rateKept.clear(); renderSongSel(); loadFile(0);
   e.target.value = '';
 };
 /* フォルダを開く：選んだフォルダの曲を名前順に全部並べる（直下に曲がなければ、その中のフォルダの曲） */
@@ -397,7 +398,7 @@ $('#dirIn').onchange = e => {
   if(!list.length){ toast('このフォルダには曲が見つかりませんでした'); return; }
   const path = f => f.webkitRelativePath || f.name;
   list.sort((x, y) => path(x).localeCompare(path(y), 'ja', { numeric: true }));
-  files = list; renderSongSel(); loadFile(0);
+  files = list; rateKept.clear(); renderSongSel(); loadFile(0);
   toast(`フォルダの曲を ${list.length}曲 開きました`);
 };
 /* 曲を追加：今の一覧の後ろに足す（再生中の曲はそのまま） */
@@ -518,6 +519,7 @@ function loadFile(i, opt = {}){
   const saved = store.get(key);
   song = Object.assign(blankSong(), saved || {});
   song.loop = song.a != null && song.b != null;   // A点とB点が両方あれば、いつでもリピート
+  if(!rateKept.has(key)){ song.rate = 1; rateKept.add(key); }   // 開いた時の速度は、前回の速度に関係なく 100% から
   song.name = f.name;
   audio.src = URL.createObjectURL(f);
   setPitchLock(); applyRate();
